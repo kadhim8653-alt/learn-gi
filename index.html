@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تطبيق تعلم الإنجليزية</title>
+    <style>
+        :root {
+            --primary: #58cc02;
+            --primary-dark: #46a302;
+            --secondary: #1cb0f6;
+            --bg: #f7f7f7;
+            --card: #ffffff;
+            --text: #3c3c3c;
+            --error: #ff4b4b;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 450px;
+            background: var(--card);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+            text-align: center;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .badge {
+            background: #fff4d4;
+            color: #ff9600;
+            padding: 6px 14px;
+            border-radius: 15px;
+            font-weight: bold;
+            font-size: 0.95rem;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 12px;
+            background: #e5e5e5;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 25px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .word-card {
+            background: #f0f9ff;
+            border: 2px solid #bae6fd;
+            border-radius: 16px;
+            padding: 30px 20px;
+            margin-bottom: 25px;
+        }
+
+        .en-word {
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: #0369a1;
+            margin-bottom: 10px;
+            direction: ltr;
+        }
+
+        .ar-word {
+            font-size: 1.4rem;
+            color: #475569;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 14px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.2s;
+            margin-bottom: 12px;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-audio {
+            background: var(--secondary);
+            color: white;
+            box-shadow: 0 4px 0 #1899d6;
+            width: auto;
+            padding: 10px 25px;
+            font-size: 1rem;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 0 var(--primary-dark);
+        }
+
+        .options-grid {
+            display: grid;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .option-btn {
+            background: white;
+            border: 2px solid #e5e5e5;
+            box-shadow: 0 3px 0 #e5e5e5;
+            color: var(--text);
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .option-btn.correct {
+            background: #d7ffb8;
+            border-color: var(--primary);
+            color: var(--primary-dark);
+        }
+
+        .option-btn.wrong {
+            background: #ffdfe0;
+            border-color: var(--error);
+            color: var(--error);
+        }
+
+        .feedback {
+            margin-top: 15px;
+            font-weight: bold;
+            min-height: 24px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h3>🇬🇧 تعلم الإنجليزية</h3>
+        <div class="badge">⭐ النقاط: <span id="score">0</span></div>
+    </div>
+
+    <div class="progress-bar">
+        <div class="progress-fill" id="progress"></div>
+    </div>
+
+    <!-- شاشة التعلم -->
+    <div id="learn-screen">
+        <div class="word-card">
+            <div class="en-word" id="en-text">Hello</div>
+            <div class="ar-word" id="ar-text">مرحباً</div>
+            <button class="btn btn-audio" onclick="speakWord()">🔊 استمع للنطق</button>
+        </div>
+        <button class="btn btn-primary" onclick="nextStep()">الكلمة التالية ⬅️</button>
+    </div>
+
+    <!-- شاشة الاختبار -->
+    <div id="quiz-screen" style="display: none;">
+        <h3 style="margin-bottom: 10px;">ما معنى هذه الكلمة؟</h3>
+        <div class="en-word" id="quiz-word" style="margin: 20px 0;">Apple</div>
+        <button class="btn btn-audio" onclick="speakQuizWord()">🔊 نطق الكلمة</button>
+        <div class="options-grid" id="options-container"></div>
+        <div class="feedback" id="feedback"></div>
+        <button class="btn btn-primary" id="next-quiz-btn" style="display: none; margin-top: 15px;" onclick="nextStep()">متابعة ⬅️</button>
+    </div>
+
+    <!-- شاشة النهاية -->
+    <div id="end-screen" style="display: none;">
+        <h2 style="color: var(--primary); margin-bottom: 15px;">🎉 أحسنت! أكملت الدرس</h2>
+        <p style="font-size: 1.2rem; margin-bottom: 25px;">مجموع نقاطك: <strong id="final-score">0</strong></p>
+        <button class="btn btn-primary" onclick="restartApp()">إعادة الدرس 🔄</button>
+    </div>
+</div>
+
+<script>
+    // قائمة الكلمات (يمكنك إضافة المزيد هنا بسهولة)
+    const lessons = [
+        { en: "Hello", ar: "مرحباً", options: ["مرحباً", "وداعاً", "شكراً"] },
+        { en: "Water", ar: "ماء", options: ["خبز", "ماء", "حليب"] },
+        { en: "Book", ar: "كتاب", options: ["قلم", "مدرسة", "كتاب"] },
+        { en: "Thank you", ar: "شكراً لك", options: ["عفواً", "شكراً لك", "من فضلك"] },
+        { en: "Friend", ar: "صديق", options: ["عائلة", "جار", "صديق"] }
+    ];
+
+    let currentIndex = 0;
+    let isQuizMode = false;
+    let score = 0;
+
+    function updateUI() {
+        const totalSteps = lessons.length * 2;
+        const currentStep = currentIndex * 2 + (isQuizMode ? 1 : 0);
+        document.getElementById('progress').style.width = `${(currentStep / totalSteps) * 100}%`;
+        document.getElementById('score').innerText = score;
+    }
+
+    function loadWord() {
+        isQuizMode = false;
+        document.getElementById('learn-screen').style.display = 'block';
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('end-screen').style.display = 'none';
+
+        const current = lessons[currentIndex];
+        document.getElementById('en-text').innerText = current.en;
+        document.getElementById('ar-text').innerText = current.ar;
+        updateUI();
+        speak(current.en);
+    }
+
+    function loadQuiz() {
+        isQuizMode = true;
+        document.getElementById('learn-screen').style.display = 'none';
+        document.getElementById('quiz-screen').style.display = 'block';
+        document.getElementById('next-quiz-btn').style.display = 'none';
+        document.getElementById('feedback').innerText = '';
+
+        const current = lessons[currentIndex];
+        document.getElementById('quiz-word').innerText = current.en;
+
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+
+        current.options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(btn, opt, current.ar);
+            container.appendChild(btn);
+        });
+
+        updateUI();
+    }
+
+    function checkAnswer(btn, selected, correct) {
+        const buttons = document.querySelectorAll('.option-btn');
+        buttons.forEach(b => b.disabled = true);
+
+        if (selected === correct) {
+            btn.classList.add('correct');
+            document.getElementById('feedback').innerText = '✅ إجابة صحيحة! +10 نقاط';
+            document.getElementById('feedback').style.color = 'var(--primary-dark)';
+            score += 10;
+            document.getElementById('score').innerText = score;
+        } else {
+            btn.classList.add('wrong');
+            document.getElementById('feedback').innerText = `❌ خطأ! الإجابة الصحيحة: ${correct}`;
+            document.getElementById('feedback').style.color = 'var(--error)';
+        }
+
+        document.getElementById('next-quiz-btn').style.display = 'block';
+    }
+
+    function nextStep() {
+        if (!isQuizMode) {
+            loadQuiz();
+        } else {
+            currentIndex++;
+            if (currentIndex < lessons.length) {
+                loadWord();
+            } else {
+                showEndScreen();
+            }
+        }
+    }
+
+    function showEndScreen() {
+        document.getElementById('progress').style.width = '100%';
+        document.getElementById('learn-screen').style.display = 'none';
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('end-screen').style.display = 'block';
+        document.getElementById('final-score').innerText = score;
+    }
+
+    function restartApp() {
+        currentIndex = 0;
+        score = 0;
+        loadWord();
+    }
+
+    function speak(text) {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US';
+            utterance.rate = 0.9;
+            window.speechSynthesis.speak(utterance);
+        }
+    }
+
+    function speakWord() {
